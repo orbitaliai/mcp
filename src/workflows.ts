@@ -1,3 +1,4 @@
+import type { RealtimeSessionContext } from "./schemas";
 import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { OrbitaliApiError, type OrbitaliClient, type RealtimeSessionResponse } from "./client";
@@ -219,8 +220,8 @@ export function deleteKnowledgeDocument(
   return client.deleteKnowledgeDocument(agentId, documentId);
 }
 
-export function createRealtimeSession(client: OrbitaliClient, agentId: string): Promise<RealtimeSessionResponse> {
-  return client.createRealtimeSession(agentId);
+export function createRealtimeSession(client: OrbitaliClient, agentId: string, context?: RealtimeSessionContext): Promise<RealtimeSessionResponse> {
+  return client.createRealtimeSession(agentId, context);
 }
 
 export function listPhoneNumbers(client: OrbitaliClient): Promise<PhoneNumber[]> {
