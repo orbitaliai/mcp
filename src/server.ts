@@ -281,7 +281,7 @@ export function createServer(client: OrbitaliClient): McpServer {
       description: "Create a short-lived realtime session (token, expiration, WebSocket URL, and audio protocol) for an active agent.",
       inputSchema: createRealtimeSessionInputSchema
     },
-    ({ agentId }) => runTool(() => createRealtimeSession(client, agentId))
+    ({ agentId, context }) => runTool(() => createRealtimeSession(client, agentId, context))
   );
 
   server.registerTool(

@@ -93,8 +93,15 @@ export const deleteAgentToolInputSchema = z.object({
   toolId: z.uuid().describe("The Orbitali tool id (UUID).")
 });
 
+export const realtimeSessionContextSchema = z.object({
+  scenario: z.string().max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  locale: z.enum(["en-US", "es-ES", "it-IT"])
+}).strict();
+export type RealtimeSessionContext = z.infer<typeof realtimeSessionContextSchema>;
+
 export const createRealtimeSessionInputSchema = z.object({
-  agentId: agentIdSchema
+  agentId: agentIdSchema,
+  context: realtimeSessionContextSchema.optional()
 });
 
 export const listKnowledgeDocumentsInputSchema = z.object({

@@ -1,3 +1,4 @@
+import type { RealtimeSessionContext } from "./schemas";
 import { callDetailSchema, callSummarySchema, workflowSchema, saveWorkflowRequestSchema, type Workflow, type SaveWorkflowRequest } from "./types";
 import type { OrbitaliMcpConfig } from "./config";
 import type {
@@ -216,8 +217,8 @@ export class OrbitaliClient {
     );
   }
 
-  createRealtimeSession(agentId: string): Promise<RealtimeSessionResponse> {
-    return this.request<RealtimeSessionResponse>("POST", `/public/v1/agents/${encodeURIComponent(agentId)}/realtime-sessions`);
+  createRealtimeSession(agentId: string, context?: RealtimeSessionContext): Promise<RealtimeSessionResponse> {
+    return this.request<RealtimeSessionResponse>("POST", `/public/v1/agents/${encodeURIComponent(agentId)}/realtime-sessions`, context ? { context } : undefined);
   }
 
   listPhoneNumbers(): Promise<PhoneNumber[]> {
