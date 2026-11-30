@@ -363,7 +363,13 @@ export const llmUsageSchema = z.object({
 });
 export type LlmUsage = z.infer<typeof llmUsageSchema>;
 
+export const whatsappCallMessageSchema = z.object({
+  id: z.uuid(), purpose: z.enum(["immediate","followup"]),
+  consentAt: z.iso.datetime(), status: z.enum(["pending","sending","accepted","failed","skipped","revoked","unknown"])
+});
+
 export const callDetailSchema = callSummarySchema.safeExtend({
+  whatsappMessages: z.array(whatsappCallMessageSchema).optional(),
   handoffs: z.array(z.object({
     sequence: z.number().int().positive(), sourceAgentId: z.uuid().nullable(), targetAgentId: z.uuid().nullable(),
     sourceAgentName: z.string().nullable().optional(), targetAgentName: z.string().nullable().optional(), occurredAt: z.iso.datetime()
