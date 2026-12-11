@@ -26,6 +26,7 @@ import {
   type CallDetail,
   type CallSummary,
   type CreateAgentRequest,
+  type HandoffHours,
   type KnowledgeDocument,
   type McpIntegration,
   type PhoneNumber
@@ -265,11 +266,23 @@ export function listAgentLogs(client: OrbitaliClient, input: ListAgentLogsInput)
   return client.listAgentLogs(agentId, params);
 }
 
+function sameHandoffHours(left: Agent["handoffHours"], right: Agent["handoffHours"]): boolean {
+  if (!left || !right) return !left && !right;
+  // The read and create schemas have already canonicalized both time zones.
+  if (left.timeZone !== right.timeZone || left.slots.length !== right.slots.length) return false;
+
+  const orderSlots = (a: HandoffHours["slots"][number], b: HandoffHours["slots"][number]) =>
+    a.weekday - b.weekday || a.start.localeCompare(b.start) || a.end.localeCompare(b.end);
+  const a = [...left.slots].sort(orderSlots);
+  const b = [...right.slots].sort(orderSlots);
+  return a.every((slot, i) => slot.weekday === b[i]!.weekday && slot.start === b[i]!.start && slot.end === b[i]!.end);
+}
+
 function isSameAgent(agent: Agent, request: CreateAgentRequest): boolean {
   return (
     agent.name === request.name &&
     (agent.region ?? null) === (request.region ?? null) &&
-    JSON.stringify(agent.handoffHours ?? null) === JSON.stringify(request.handoffHours ?? null) &&
+    sameHandoffHours(agent.handoffHours, request.handoffHours) &&
     agent.agentType === request.agentType &&
     agent.language === request.language &&
     agent.voiceName === request.voiceName &&
