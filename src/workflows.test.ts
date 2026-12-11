@@ -240,6 +240,40 @@ describe("getOrCreateAgent", () => {
     expect(calls.createAgent).toHaveLength(0);
   });
 
+  test("reuses equivalent handoff hours regardless of slot order or field order", async () => {
+    const morning = { weekday: 1, start: "09:00", end: "12:00" };
+    const evening = { weekday: 1, start: "18:00", end: "22:00" };
+    const { client, calls } = stubClient({
+      listAgents: async () => [makeAgent({ handoffHours: { slots: [evening, morning], timeZone: "Europe/Madrid" } })]
+    });
+    const result = await getOrCreateAgent(client, {
+      ...createAgentInput(), handoffHours: { timeZone: "europe/madrid", slots: [morning, evening] }
+    });
+    expect(result.created).toBe(false);
+    expect(calls.createAgent).toHaveLength(0);
+  });
+
+  test("skips a malformed listed schedule and continues matching agents", async () => {
+    const { client, calls } = stubClient({
+      listAgents: async () => [
+        makeAgent({ id: "invalid", handoffHours: JSON.parse('{"timeZone":"UTC"}') }),
+        makeAgent({ id: "match", handoffHours: { timeZone: "UTC", slots: [] } })
+      ]
+    });
+    const result = await getOrCreateAgent(client, { ...createAgentInput(), handoffHours: { timeZone: "UTC", slots: [] } });
+    expect(result.agentId).toBe("match");
+    expect(calls.createAgent).toHaveLength(0);
+  });
+
+  test("does not reuse an agent with different transfer availability", async () => {
+    const { client } = stubClient({
+      listAgents: async () => [makeAgent({ handoffHours: null })],
+      createAgent: async () => ({ id: "closed-agent" })
+    });
+    const result = await getOrCreateAgent(client, { ...createAgentInput(), handoffHours: { timeZone: "UTC", slots: [] } });
+    expect(result.created).toBe(true);
+  });
+
   test("does not reuse an agent whose region override differs", async () => {
     const { client, calls } = stubClient({
       listAgents: async () => [makeAgent({ region: "us-west" })],

@@ -30,6 +30,23 @@ export type AgentType = z.infer<typeof agentTypeSchema>;
 
 export const runtimeRegionSchema = z.enum(["eu", "us-east", "us-west"]);
 
+const shiftTimeSchema = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/);
+
+export const handoffHoursSchema = z.object({
+  timeZone: z.string().max(128).overwrite(zone => {
+    // Normalize ICU's case-insensitive input for the runtime's case-sensitive IANA lookup.
+    try { return new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone; }
+    catch { return ""; }
+  }).regex(/^[A-Za-z][A-Za-z0-9_+/.-]*$/, "Choose a valid IANA time zone"),
+  slots: z.array(z.object({
+    weekday: z.number().int().min(1).max(7),
+    start: shiftTimeSchema,
+    end: shiftTimeSchema
+  }).refine(slot => slot.start !== slot.end, "Shift start and end must differ")).max(168)
+});
+
+export type HandoffHours = z.infer<typeof handoffHoursSchema>;
+
 export const agentSchema = z.object({
   region: runtimeRegionSchema.nullable().optional(),
   id: z.uuid(),
@@ -41,6 +58,7 @@ export const agentSchema = z.object({
   serverUrl: z.string().nullable(),
   serverHeaders: z.record(z.string(), z.string()),
   serverSecret: z.string().nullable(),
+  handoffHours: handoffHoursSchema.nullable().optional(),
   handoffPhoneNumber: z.string().nullable(),
   phoneNumber: z.string().nullable(),
   toolCount: z.number().int().nonnegative(),
@@ -209,6 +227,7 @@ export const agentServerFieldsSchema = z.object({
   serverUrl: z.url().nullable(),
   serverHeaders: z.record(z.string(), z.string()),
   serverSecret: z.string().trim().max(500).nullable(),
+  handoffHours: handoffHoursSchema.nullable().optional().describe("Weekly transfer availability in an IANA time zone. Weekdays 1–7 start on Monday. Use HH:mm local times. Earlier end times cross midnight. Empty slots block all transfers. Null inherits the organization schedule."),
   handoffPhoneNumber: z.string().trim().max(32).nullable(),
   backgroundSound: z.preprocess(
     (val) => (typeof val === "string" ? val.trim() || undefined : val),

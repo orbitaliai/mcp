@@ -14,6 +14,7 @@ import type {
 } from "./schemas";
 import {
   createAgentRequestSchema,
+  handoffHoursSchema,
   createKnowledgeDocumentRequestSchema,
   type Agent,
   type PublicAgentDetails,
@@ -26,6 +27,7 @@ import {
   type CallDetail,
   type CallSummary,
   type CreateAgentRequest,
+  type HandoffHours,
   type KnowledgeDocument,
   type McpIntegration,
   type PhoneNumber
@@ -93,7 +95,7 @@ export function listKnowledgeDocuments(client: OrbitaliClient, agentId: string):
 
 /**
  * Reuses an existing agent when one matches on the identifying fields
- * (name, agentType, language, voiceName, serverUrl, region); otherwise creates a new
+ * (name, agentType, language, voiceName, serverUrl, region, handoff hours); otherwise creates a new
  * agent. Reuse can be disabled per call via `reuseExisting: false`.
  *
  * This is a client-side convenience workflow. The public API does not expose an
@@ -265,10 +267,25 @@ export function listAgentLogs(client: OrbitaliClient, input: ListAgentLogsInput)
   return client.listAgentLogs(agentId, params);
 }
 
+function sameHandoffHours(left: Agent["handoffHours"], right: Agent["handoffHours"]): boolean {
+  if (left == null || right == null) return left == null && right == null;
+  const listed = handoffHoursSchema.safeParse(left);
+  if (!listed.success) return false;
+  const hours = listed.data;
+  if (hours.timeZone !== right.timeZone || hours.slots.length !== right.slots.length) return false;
+
+  const orderSlots = (a: HandoffHours["slots"][number], b: HandoffHours["slots"][number]) =>
+    a.weekday - b.weekday || a.start.localeCompare(b.start) || a.end.localeCompare(b.end);
+  const a = [...hours.slots].sort(orderSlots);
+  const b = [...right.slots].sort(orderSlots);
+  return a.every((slot, i) => slot.weekday === b[i]!.weekday && slot.start === b[i]!.start && slot.end === b[i]!.end);
+}
+
 function isSameAgent(agent: Agent, request: CreateAgentRequest): boolean {
   return (
     agent.name === request.name &&
     (agent.region ?? null) === (request.region ?? null) &&
+    sameHandoffHours(agent.handoffHours, request.handoffHours) &&
     agent.agentType === request.agentType &&
     agent.language === request.language &&
     agent.voiceName === request.voiceName &&
