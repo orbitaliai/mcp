@@ -240,6 +240,15 @@ describe("getOrCreateAgent", () => {
     expect(calls.createAgent).toHaveLength(0);
   });
 
+  test("does not reuse an agent with different transfer availability", async () => {
+    const { client } = stubClient({
+      listAgents: async () => [makeAgent({ workingShifts: null })],
+      createAgent: async () => ({ id: "closed-agent" })
+    });
+    const result = await getOrCreateAgent(client, { ...createAgentInput(), workingShifts: { timeZone: "UTC", slots: [] } });
+    expect(result.created).toBe(true);
+  });
+
   test("does not reuse an agent whose region override differs", async () => {
     const { client, calls } = stubClient({
       listAgents: async () => [makeAgent({ region: "us-west" })],
