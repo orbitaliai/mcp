@@ -14,6 +14,7 @@ import type {
 } from "./schemas";
 import {
   createAgentRequestSchema,
+  handoffHoursSchema,
   createKnowledgeDocumentRequestSchema,
   type Agent,
   type PublicAgentDetails,
@@ -267,13 +268,15 @@ export function listAgentLogs(client: OrbitaliClient, input: ListAgentLogsInput)
 }
 
 function sameHandoffHours(left: Agent["handoffHours"], right: Agent["handoffHours"]): boolean {
-  if (!left || !right) return !left && !right;
-  // The read and create schemas have already canonicalized both time zones.
-  if (left.timeZone !== right.timeZone || left.slots.length !== right.slots.length) return false;
+  if (left == null || right == null) return left == null && right == null;
+  const listed = handoffHoursSchema.safeParse(left);
+  if (!listed.success) return false;
+  const hours = listed.data;
+  if (hours.timeZone !== right.timeZone || hours.slots.length !== right.slots.length) return false;
 
   const orderSlots = (a: HandoffHours["slots"][number], b: HandoffHours["slots"][number]) =>
     a.weekday - b.weekday || a.start.localeCompare(b.start) || a.end.localeCompare(b.end);
-  const a = [...left.slots].sort(orderSlots);
+  const a = [...hours.slots].sort(orderSlots);
   const b = [...right.slots].sort(orderSlots);
   return a.every((slot, i) => slot.weekday === b[i]!.weekday && slot.start === b[i]!.start && slot.end === b[i]!.end);
 }

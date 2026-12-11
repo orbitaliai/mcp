@@ -253,6 +253,18 @@ describe("getOrCreateAgent", () => {
     expect(calls.createAgent).toHaveLength(0);
   });
 
+  test("skips a malformed listed schedule and continues matching agents", async () => {
+    const { client, calls } = stubClient({
+      listAgents: async () => [
+        makeAgent({ id: "invalid", handoffHours: JSON.parse('{"timeZone":"UTC"}') }),
+        makeAgent({ id: "match", handoffHours: { timeZone: "UTC", slots: [] } })
+      ]
+    });
+    const result = await getOrCreateAgent(client, { ...createAgentInput(), handoffHours: { timeZone: "UTC", slots: [] } });
+    expect(result.agentId).toBe("match");
+    expect(calls.createAgent).toHaveLength(0);
+  });
+
   test("does not reuse an agent with different transfer availability", async () => {
     const { client } = stubClient({
       listAgents: async () => [makeAgent({ handoffHours: null })],
