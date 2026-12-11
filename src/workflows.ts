@@ -93,7 +93,7 @@ export function listKnowledgeDocuments(client: OrbitaliClient, agentId: string):
 
 /**
  * Reuses an existing agent when one matches on the identifying fields
- * (name, agentType, language, voiceName, serverUrl, region, working shifts); otherwise creates a new
+ * (name, agentType, language, voiceName, serverUrl, region, handoff hours); otherwise creates a new
  * agent. Reuse can be disabled per call via `reuseExisting: false`.
  *
  * This is a client-side convenience workflow. The public API does not expose an
@@ -269,7 +269,7 @@ function isSameAgent(agent: Agent, request: CreateAgentRequest): boolean {
   return (
     agent.name === request.name &&
     (agent.region ?? null) === (request.region ?? null) &&
-    JSON.stringify(agent.workingShifts ?? null) === JSON.stringify(request.workingShifts ?? null) &&
+    JSON.stringify(agent.handoffHours ?? null) === JSON.stringify(request.handoffHours ?? null) &&
     agent.agentType === request.agentType &&
     agent.language === request.language &&
     agent.voiceName === request.voiceName &&

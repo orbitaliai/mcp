@@ -242,10 +242,10 @@ describe("getOrCreateAgent", () => {
 
   test("does not reuse an agent with different transfer availability", async () => {
     const { client } = stubClient({
-      listAgents: async () => [makeAgent({ workingShifts: null })],
+      listAgents: async () => [makeAgent({ handoffHours: null })],
       createAgent: async () => ({ id: "closed-agent" })
     });
-    const result = await getOrCreateAgent(client, { ...createAgentInput(), workingShifts: { timeZone: "UTC", slots: [] } });
+    const result = await getOrCreateAgent(client, { ...createAgentInput(), handoffHours: { timeZone: "UTC", slots: [] } });
     expect(result.created).toBe(true);
   });
 
