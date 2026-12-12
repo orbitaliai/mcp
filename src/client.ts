@@ -126,8 +126,12 @@ export class OrbitaliClient {
     return this.request<Agent[]>("GET", "/public/v1/agents");
   }
 
-  getAgent(agentId: string): Promise<PublicAgentDetails> {
-    return this.request<PublicAgentDetails>("GET", `/public/v1/agents/${encodeURIComponent(agentId)}`);
+  async getAgent(agentId: string): Promise<PublicAgentDetails> {
+    const details = await this.request<PublicAgentDetails>("GET", `/public/v1/agents/${encodeURIComponent(agentId)}`);
+    if (details.promptConfig) {
+      details.promptConfig.useOrganizationSystemPrompt ??= true;
+    }
+    return details;
   }
 
   listAgentTools(agentId: string): Promise<AgentTool[]> {
