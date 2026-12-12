@@ -37,6 +37,19 @@ describe("getOrCreateAgentInputSchema", () => {
     });
   }
 
+  test("only webhook agents can omit prompt fields and they reject saved text", () => {
+    const webhook = validAgentInput("webhook");
+    expect(getOrCreateAgentInputSchema.safeParse({
+      ...webhook, identity: undefined, instructions: undefined, promptType: undefined,
+      greetingType: undefined, staticGreeting: undefined
+    }).success).toBe(true);
+    for (const agentType of ["static", "http"]) {
+      expect(getOrCreateAgentInputSchema.safeParse({ ...webhook, agentType, serverUrl: null }).success).toBe(false);
+    }
+    expect(() => getOrCreateAgentInputSchema.parse({ ...webhook, identity: "Stored" })).toThrow("agent:assistant-request");
+    expect(() => getOrCreateAgentInputSchema.parse({ ...webhook, ...validAgentInput("static"), agentType: "webhook" })).toThrow("agent:assistant-request");
+  });
+
   test("rejects agent type values with invalid casing", () => {
     const result = getOrCreateAgentInputSchema.safeParse(validAgentInput("HTTP"));
 
@@ -71,10 +84,10 @@ describe("agentToolInputSchema", () => {
     expect(toolUrlSchema.safeParse("mailto:tools@example.com").success).toBe(false);
   });
 
-  test("preserves tool URL trimming, nullability, and default behavior", () => {
+  test("trims the tool URL and requires it for saved HTTP tools", () => {
     expect(toolUrlSchema.parse(" https://example.com/tool ")).toBe("https://example.com/tool");
-    expect(toolUrlSchema.parse(null)).toBeNull();
-    expect(toolUrlSchema.parse(undefined)).toBeNull();
+    expect(toolUrlSchema.safeParse(null).success).toBe(false);
+    expect(toolUrlSchema.safeParse(undefined).success).toBe(false);
   });
 });
 
@@ -180,15 +193,17 @@ function validAgentInput(agentType: unknown): Record<string, unknown> {
     agentType,
     language: "en-US",
     voiceName: "eve",
-    serverUrl: null,
+    serverUrl: agentType === "webhook" ? "https://example.com/agent" : null,
     serverHeaders: {},
     serverSecret: null,
     handoffPhoneNumber: null,
-    promptType: "static",
-    identity: "You are a receptionist.",
-    instructions: "Help callers.",
-    greetingType: "static",
-    staticGreeting: "How can I help?",
+    ...(agentType === "webhook" ? {} : {
+      promptType: "static",
+      identity: "You are a receptionist.",
+      instructions: "Help callers.",
+      greetingType: "static",
+      staticGreeting: "How can I help?"
+    })
   };
 }
 

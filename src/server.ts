@@ -118,7 +118,7 @@ export function createServer(client: OrbitaliClient): McpServer {
     {
       ...toolMetadata("list_agent_tools"),
       title: "List agent tools",
-      description: "List the custom tools configured on a specific agent.",
+      description: "List the saved tools configured on an HTTP agent. Webhook tools are fetched at runtime.",
       inputSchema: listAgentToolsInputSchema
     },
     ({ agentId }) => runTool(() => listAgentTools(client, agentId))
@@ -164,7 +164,7 @@ export function createServer(client: OrbitaliClient): McpServer {
       ...toolMetadata("get_or_create_agent"),
       title: "Get or create agent",
       description:
-        "Create a voice agent, or reuse an existing one that matches name, agentType, language, voiceName, serverUrl, region, and handoff hours. Select agentType from the application architecture: static for no-code fixed behavior without custom tools, http for independent per-tool HTTP endpoints, or webhook for one event endpoint and optional dynamic prompts. To use connected MCP tools, call list_mcp_integrations first and pass the desired selections in mcpTools. Set reuseExisting to false to always create.",
+        "Create a voice agent, or reuse an existing one that matches name, agentType, language, voiceName, serverUrl, region, and handoff hours. Select agentType from the application architecture: static for no-code fixed behavior without custom tools, http for independent per-tool HTTP endpoints, or webhook for one required serverUrl providing identity, instructions, greeting and tools at runtime. Omit prompt and greeting fields for webhook agents. Supply them for static and HTTP agents. To use connected MCP tools, call list_mcp_integrations first and pass the desired selections in mcpTools. Set reuseExisting to false to always create.",
       inputSchema: getOrCreateAgentInputSchema
     },
     (input) => runTool(() => getOrCreateAgent(client, input))
@@ -188,7 +188,7 @@ export function createServer(client: OrbitaliClient): McpServer {
       ...toolMetadata("ensure_agent_tools"),
       title: "Ensure agent tools",
       description:
-        "Create the provided tools on an HTTP or webhook agent, skipping matching names by default or replacing them when updateExisting is true. HTTP tools require their own toolUrl; webhook tools use the agent's serverUrl. Static agents do not support custom tools.",
+        "Create the provided tools on an HTTP agent, skipping matching names by default or replacing them when updateExisting is true. HTTP tools require their own toolUrl; webhook tools are declared in the agent:assistant-request response. Static agents do not support custom tools.",
       inputSchema: ensureAgentToolsInputSchema
     },
     (input) => runTool(async () => {
@@ -210,7 +210,7 @@ export function createServer(client: OrbitaliClient): McpServer {
     {
       ...toolMetadata("update_agent_tool"),
       title: "Update agent tool",
-      description: "Replace one existing custom tool definition on a specific agent.",
+      description: "Replace one existing custom tool definition on an HTTP agent.",
       inputSchema: updateAgentToolInputSchema
     },
     (input) => runTool(() => updateAgentTool(client, input))
