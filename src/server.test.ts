@@ -63,7 +63,10 @@ describe("MCP discovery metadata", () => {
     expect(tool?.inputSchema.required).toContain("agentId");
     const result = await client!.callTool({ name: "get_agent", arguments: { agentId } });
     expect(result.isError).not.toBe(true);
-    expect(result.structuredContent).toEqual(detail);
+    expect(result.structuredContent).toEqual({
+      ...detail,
+      promptConfig: { ...detail.promptConfig, useOrganizationSystemPrompt: true }
+    });
     expect(requests).toHaveLength(1);
     expect(requests[0]!.url).toBe(`https://api.example.com/public/v1/agents/${agentId}`);
     expect(requests[0]!.init?.method).toBe("GET");
@@ -71,6 +74,16 @@ describe("MCP discovery metadata", () => {
     expect(requests[0]!.init?.headers).toMatchObject({ Authorization: "Bearer sk_test" });
     await client!.callTool({ name: "get_agent", arguments: { agentId: "not-a-uuid" } });
     expect(requests).toHaveLength(1);
+  });
+
+  test("get_agent preserves an explicit organization prompt opt-out and a null prompt config", async () => {
+    const agentId = "10000000-0000-4000-8000-000000000001";
+    let promptConfig: { useOrganizationSystemPrompt: boolean } | null = { useOrganizationSystemPrompt: false };
+    await connect(async () => Response.json({ agent: { id: agentId }, promptConfig }));
+    const readAgent = () => client!.callTool({ name: "get_agent", arguments: { agentId } });
+    expect((await readAgent()).structuredContent).toMatchObject({ promptConfig });
+    promptConfig = null;
+    expect((await readAgent()).structuredContent).toMatchObject({ promptConfig });
   });
 
   test("get_agent reports API errors without creating or modifying an agent", async () => {
