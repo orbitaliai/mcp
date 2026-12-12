@@ -248,7 +248,8 @@ export const agentCreateServerFieldsSchema = agentServerFieldsSchema.extend({
 
 export const createAgentRequestSchema = z.preprocess((input) => {
   if (input && typeof input === "object" && (!("agentType" in input) || input.agentType === "webhook")) {
-    return { promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null, ...input };
+    const supplied = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+    return { promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null, ...supplied };
   }
   return input;
 }, agentCreateServerFieldsSchema.and(agentPromptFieldsSchema)).superRefine((value, context) => {

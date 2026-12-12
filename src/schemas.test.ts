@@ -39,6 +39,10 @@ describe("getOrCreateAgentInputSchema", () => {
 
   test("only webhook agents can omit prompt fields and they reject saved text", () => {
     const webhook = validAgentInput("webhook");
+    expect(getOrCreateAgentInputSchema.safeParse({
+      ...webhook, identity: undefined, instructions: undefined, promptType: undefined,
+      greetingType: undefined, staticGreeting: undefined
+    }).success).toBe(true);
     for (const agentType of ["static", "http"]) {
       expect(getOrCreateAgentInputSchema.safeParse({ ...webhook, agentType, serverUrl: null }).success).toBe(false);
     }
