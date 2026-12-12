@@ -5,6 +5,7 @@ import {
   agentLogSeveritySchema,
   agentPromptFieldsBaseSchema,
   agentToolInputSchema,
+  createAgentRequestSchema,
   createKnowledgeDocumentRequestSchema,
   patchAgentRequestSchema
 } from "./types";
@@ -55,7 +56,7 @@ export const getOrCreateAgentInputSchema = agentCreateServerFieldsSchema
   .extend({
     agentType: agentTypeSchema
   })
-  .extend(agentPromptFieldsBaseSchema.shape)
+  .extend(agentPromptFieldsBaseSchema.partial().shape)
   .extend({
     reuseExisting: z
       .boolean()
@@ -66,6 +67,14 @@ export const getOrCreateAgentInputSchema = agentCreateServerFieldsSchema
       .max(200)
       .optional()
       .describe("MCP tools to assign after creating or reusing the agent. Discover exact server ids and tool names with list_mcp_integrations first.")
+  })
+  .superRefine((input, ctx) => {
+    const result = createAgentRequestSchema.safeParse(input);
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+      }
+    }
   });
 
 export const patchAgentInputSchema = patchAgentRequestSchema.extend({

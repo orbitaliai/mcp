@@ -167,7 +167,7 @@ describe("OrbitaliClient", () => {
       timeoutMs: 5000,
       onError: "return_error",
       enabled: true,
-      toolUrl: null,
+      toolUrl: "https://example.com/tool",
       toolMethod: "POST",
       toolHeaders: {},
       toolStaticParams: {},

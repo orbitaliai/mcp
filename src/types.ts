@@ -24,7 +24,7 @@ export type AgentStatus = z.infer<typeof agentStatusSchema>;
 export const agentTypeSchema = z
   .enum(["static", "http", "webhook"])
   .describe(
-    "Required integration architecture. Use static for a stored prompt with no custom tools, http when each custom tool calls its own HTTP endpoint, or webhook when one serverUrl handles tool events and optional dynamic prompts. The type cannot be changed after creation."
+    "Required integration architecture. Use static for a stored prompt with no custom tools, http when each custom tool calls its own HTTP endpoint, or webhook when one serverUrl provides identity, instructions, greeting and tools at startup and handles tool calls. The type cannot be changed after creation."
   );
 export type AgentType = z.infer<typeof agentTypeSchema>;
 
@@ -141,7 +141,7 @@ export const agentToolSchema = z.object({
     .url({ protocol: /^https$/ })
     .nullable()
     .default(null)
-    .describe("HTTPS endpoint called for an HTTP agent tool; required for HTTP agents and null for webhook tools."),
+    .describe("HTTPS endpoint called for an HTTP agent tool; required for all saved tools."),
   toolMethod: z
     .enum(["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"])
     .default("POST")
@@ -157,6 +157,7 @@ export const agentToolSchema = z.object({
 export type AgentTool = z.infer<typeof agentToolSchema>;
 
 export const agentToolInputSchema = agentToolSchema.omit({ id: true }).extend({
+  toolUrl: agentToolSchema.shape.toolUrl.removeDefault().unwrap().describe("HTTPS endpoint for this saved HTTP tool."),
   name: agentToolSchema.shape.name.refine(name => name !== "handoff_to_agent", "handoff_to_agent is a reserved platform tool")
 });
 export type AgentToolInput = z.infer<typeof agentToolInputSchema>;
@@ -245,8 +246,24 @@ export const agentCreateServerFieldsSchema = agentServerFieldsSchema.extend({
   agentType: agentTypeSchema.default("webhook")
 });
 
-export const createAgentRequestSchema = agentCreateServerFieldsSchema.and(agentPromptFieldsSchema).superRefine((value, context) => {
-  if (value.promptType === "dynamic" && !value.serverUrl) {
+export const createAgentRequestSchema = z.preprocess((input) => {
+  if (input && typeof input === "object" && (!("agentType" in input) || input.agentType === "webhook")) {
+    const supplied = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+    return { promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null, ...supplied };
+  }
+  return input;
+}, agentCreateServerFieldsSchema.and(agentPromptFieldsSchema)).superRefine((value, context) => {
+  if (value.agentType === "webhook" && (
+    value.promptType !== "dynamic" || value.greetingType !== "dynamic" ||
+    value.identity || value.instructions || value.staticGreeting !== null
+  )) {
+    context.addIssue({
+      code: "custom",
+      path: ["promptType"],
+      message: "Webhook agents require identity, instructions, greeting and tools from agent:assistant-request. Omit saved prompt and greeting fields."
+    });
+  }
+  if (value.agentType === "webhook" && !value.serverUrl) {
     context.addIssue({
       code: "custom",
       path: ["serverUrl"],
