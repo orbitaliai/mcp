@@ -37,6 +37,15 @@ describe("getOrCreateAgentInputSchema", () => {
     });
   }
 
+  test("only webhook agents can omit prompt fields and they reject saved text", () => {
+    const webhook = validAgentInput("webhook");
+    for (const agentType of ["static", "http"]) {
+      expect(getOrCreateAgentInputSchema.safeParse({ ...webhook, agentType, serverUrl: null }).success).toBe(false);
+    }
+    expect(() => getOrCreateAgentInputSchema.parse({ ...webhook, identity: "Stored" })).toThrow("agent:assistant-request");
+    expect(() => getOrCreateAgentInputSchema.parse({ ...webhook, ...validAgentInput("static"), agentType: "webhook" })).toThrow("agent:assistant-request");
+  });
+
   test("rejects agent type values with invalid casing", () => {
     const result = getOrCreateAgentInputSchema.safeParse(validAgentInput("HTTP"));
 
@@ -180,15 +189,17 @@ function validAgentInput(agentType: unknown): Record<string, unknown> {
     agentType,
     language: "en-US",
     voiceName: "eve",
-    serverUrl: null,
+    serverUrl: agentType === "webhook" ? "https://example.com/agent" : null,
     serverHeaders: {},
     serverSecret: null,
     handoffPhoneNumber: null,
-    promptType: "static",
-    identity: "You are a receptionist.",
-    instructions: "Help callers.",
-    greetingType: "static",
-    staticGreeting: "How can I help?",
+    ...(agentType === "webhook" ? {} : {
+      promptType: "static",
+      identity: "You are a receptionist.",
+      instructions: "Help callers.",
+      greetingType: "static",
+      staticGreeting: "How can I help?"
+    })
   };
 }
 

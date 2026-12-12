@@ -248,11 +248,21 @@ export const agentCreateServerFieldsSchema = agentServerFieldsSchema.extend({
 
 export const createAgentRequestSchema = z.preprocess((input) => {
   if (input && typeof input === "object" && (!("agentType" in input) || input.agentType === "webhook")) {
-    return { ...input, promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null };
+    return { promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null, ...input };
   }
   return input;
 }, agentCreateServerFieldsSchema.and(agentPromptFieldsSchema)).superRefine((value, context) => {
-  if (value.promptType === "dynamic" && !value.serverUrl) {
+  if (value.agentType === "webhook" && (
+    value.promptType !== "dynamic" || value.greetingType !== "dynamic" ||
+    value.identity || value.instructions || value.staticGreeting !== null
+  )) {
+    context.addIssue({
+      code: "custom",
+      path: ["promptType"],
+      message: "Webhook agents require identity, instructions, greeting and tools from agent:assistant-request. Omit saved prompt and greeting fields."
+    });
+  }
+  if (value.agentType === "webhook" && !value.serverUrl) {
     context.addIssue({
       code: "custom",
       path: ["serverUrl"],

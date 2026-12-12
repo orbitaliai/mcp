@@ -105,11 +105,6 @@ function createAgentInput(overrides: Partial<GetOrCreateAgentInput> = {}): GetOr
     phoneNumberAssignments: [],
     backgroundSound: "none",
     ambientSound: "none",
-    promptType: "static",
-    identity: "You are a support agent.",
-    instructions: "Help the caller.",
-    greetingType: "none",
-    staticGreeting: null,
     reuseExisting: true,
     ...overrides
   } as GetOrCreateAgentInput;
@@ -230,7 +225,7 @@ function stubClient(
 }
 
 test("webhook creation uses the runtime definition without stored prompt fields", async () => {
-  const { promptType, identity, instructions, greetingType, staticGreeting, ...input } = createAgentInput();
+  const input = createAgentInput();
   const { client, calls } = stubClient({});
   await getOrCreateAgent(client, { ...input, reuseExisting: false });
   expect(calls.createAgent[0]).toMatchObject({
