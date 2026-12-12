@@ -57,7 +57,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
   };
 }
 
-function makeTool(overrides: Partial<AgentTool> = {}): AgentTool {
+function makeTool(overrides: Partial<AgentToolInput & { id: string }> = {}): AgentToolInput & { id: string } {
   return {
     id: "tool-1",
     name: "check_availability",
@@ -67,7 +67,7 @@ function makeTool(overrides: Partial<AgentTool> = {}): AgentTool {
     timeoutMs: 5000,
     onError: "return_error",
     enabled: true,
-    toolUrl: null,
+    toolUrl: "https://example.com/tool",
     toolMethod: "POST",
     toolHeaders: {},
     toolStaticParams: {},
@@ -228,6 +228,16 @@ function stubClient(
 
   return { client, calls };
 }
+
+test("webhook creation uses the runtime definition without stored prompt fields", async () => {
+  const { promptType, identity, instructions, greetingType, staticGreeting, ...input } = createAgentInput();
+  const { client, calls } = stubClient({});
+  await getOrCreateAgent(client, { ...input, reuseExisting: false });
+  expect(calls.createAgent[0]).toMatchObject({
+    promptType: "dynamic", greetingType: "dynamic", identity: "", instructions: "", staticGreeting: null
+  });
+  await expect(getOrCreateAgent(client, { ...input, serverUrl: null })).rejects.toThrow();
+});
 
 describe("getOrCreateAgent", () => {
   test("reuses an exact match without creating", async () => {

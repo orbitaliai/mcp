@@ -22,9 +22,9 @@ When an application integration is involved, inspect its architecture and call f
 
 - `static`: stored instructions and greeting, optionally knowledge; no custom HTTP or webhook tools.
 - `http`: stored instructions and greeting, with each custom tool calling its own HTTPS `toolUrl`.
-- `webhook`: one `serverUrl` dispatches `agent:tool-call` events and can handle `agent:assistant-request` for dynamic instructions and greetings.
+- `webhook`: supply a `serverUrl` and omit prompt and greeting fields. At startup and handoff, return JSON with `identity`, `instructions`, `greeting` and `tools` in response to `agent:assistant-request`. Declare each tool with `name`, `description` and `parameterSchema`. Dispatch `agent:tool-call` at the same URL.
 
-Choose explicitly. Static and HTTP agents require static prompts. Only webhook agents support dynamic prompts and dynamic greetings. A webhook agent needs its server URL before dynamic behavior or enabled custom tools can work. When the intended architecture remains unclear, clarify before creation.
+Choose explicitly. Static and HTTP agents require static prompts. Webhook agents always load their configuration at runtime. When the intended architecture remains unclear, clarify before creation.
 
 Use `list_agents` when existing-agent context matters to avoid unintended duplicates. Call `get_or_create_agent` with the chosen type and supported configuration. Be aware that reuse may return an existing agent; inspect the returned state. New agents start as drafts. Activate through `patch_agent` only when the user wants the agent available for calls or realtime sessions.
 
@@ -40,7 +40,7 @@ Connected MCP integrations and custom HTTP/webhook tools are distinct:
 
 - For a configured MCP integration, use `list_mcp_integrations`, match the requested integration, inspect its cached tools, and use its exact server ID and tool names. Select only active integrations. Assign tools with `get_or_create_agent.mcpTools` or `configure_agent_mcp_tools`.
 - Before changing an existing agent's MCP selection, use `list_agent_mcp_tools`. Configuration replaces the complete selection; preserve unrelated assignments. An empty array clears all assignments.
-- For custom tools, inspect `list_agent_tools`. Use `ensure_agent_tools` for missing tools, `update_agent_tool` for targeted replacements, and `delete_agent_tool` for requested removals. Preserve unrelated definitions. Do not recreate connected MCP tools as custom tools.
+- Only for HTTP agents, inspect `list_agent_tools`. Use `ensure_agent_tools` for missing tools, `update_agent_tool` for targeted replacements, and `delete_agent_tool` for requested removals. Preserve unrelated definitions. Do not recreate connected MCP tools as custom tools.
 - Each HTTP custom tool needs its own HTTPS endpoint and matching method, schemas, and runtime metadata. Webhook custom tools use the shared server endpoint. Identify or implement the application's endpoints as authorized before enabling dependent behavior.
 
 Keep API keys and tool credentials in secure server-side configuration. When implementing webhook handlers with a `serverSecret`, verify `x-orbitali-signature` against the raw body before parsing.

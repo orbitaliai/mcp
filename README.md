@@ -84,11 +84,14 @@ select the integration architecture before calling `get_or_create_agent`:
   application server calls and does not support custom tools.
 - `http`: Prompt and greeting stored in Orbitali. Each custom tool calls its own HTTPS endpoint,
   which suits applications that expose independent APIs for actions and lookups.
-- `webhook`: One `serverUrl` receives `agent:tool-call` events and can also provide per-call prompts
-  and greetings through `agent:assistant-request` events.
+- `webhook`: Supply a `serverUrl` and omit the prompt and greeting fields. At startup and
+  handoff, respond to `agent:assistant-request` with JSON such as
+  `{"identity":"Support","instructions":"Help callers","greeting":"Hello","tools":[]}`.
+  Declare each tool with `name`, `description` and `parameterSchema` and handle
+  `agent:tool-call` at the same URL. Only HTTP agents use `ensure_agent_tools`.
+  Connected MCP tools can be assigned independently.
 
-Agent type is immutable after creation. Static and HTTP agents use static prompts; only webhook
-agents support dynamic prompts and greetings.
+Agent type is immutable after creation.
 
 ## Running locally
 

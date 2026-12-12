@@ -71,10 +71,10 @@ describe("agentToolInputSchema", () => {
     expect(toolUrlSchema.safeParse("mailto:tools@example.com").success).toBe(false);
   });
 
-  test("preserves tool URL trimming, nullability, and default behavior", () => {
+  test("trims the tool URL and requires it for saved HTTP tools", () => {
     expect(toolUrlSchema.parse(" https://example.com/tool ")).toBe("https://example.com/tool");
-    expect(toolUrlSchema.parse(null)).toBeNull();
-    expect(toolUrlSchema.parse(undefined)).toBeNull();
+    expect(toolUrlSchema.safeParse(null).success).toBe(false);
+    expect(toolUrlSchema.safeParse(undefined).success).toBe(false);
   });
 });
 

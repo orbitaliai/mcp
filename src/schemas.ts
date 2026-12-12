@@ -55,7 +55,7 @@ export const getOrCreateAgentInputSchema = agentCreateServerFieldsSchema
   .extend({
     agentType: agentTypeSchema
   })
-  .extend(agentPromptFieldsBaseSchema.shape)
+  .extend(agentPromptFieldsBaseSchema.partial().shape)
   .extend({
     reuseExisting: z
       .boolean()
