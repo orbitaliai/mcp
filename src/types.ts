@@ -402,7 +402,8 @@ export const llmUsageSchema = z.object({
 export type LlmUsage = z.infer<typeof llmUsageSchema>;
 
 export const whatsappCallMessageSchema = z.object({
-  id: z.uuid(), purpose: z.enum(["immediate","followup"]),
+  id: z.uuid(), purpose: z.enum(["immediate","followup","reply"]),
+  deliveryStatus: z.enum(["enqueued","sent","delivered","read","failed"]).nullable().optional(),
   consentAt: z.iso.datetime(), status: z.enum(["pending","sending","accepted","failed","skipped","revoked","unknown"])
 });
 
