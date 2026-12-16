@@ -265,12 +265,16 @@ describe("OrbitaliClient", () => {
   });
 
   test("gets call detail with GET", async () => {
-    const { fetchImpl, calls } = mockFetch({ ...callSummary, usageCostEur: 0.05, ...detailFields }, 200);
+    const whatsappMessages = [
+      { id: crypto.randomUUID(), consentAt: new Date().toISOString(), purpose: "reply", status: "accepted", deliveryStatus: "read" },
+      { id: crypto.randomUUID(), consentAt: new Date().toISOString(), purpose: "followup", status: "accepted" },
+    ];
+    const { fetchImpl, calls } = mockFetch({ ...callSummary, usageCostEur: 0.05, ...detailFields, whatsappMessages }, 200);
     const client = new OrbitaliClient(config, fetchImpl);
 
     const result = await client.getCall("call-1");
 
-    expect(result).toMatchObject({ id: callSummary.id, usageCostEur: 0.05 });
+    expect(result).toMatchObject({ id: callSummary.id, usageCostEur: 0.05, whatsappMessages });
     expect(calls[0]?.url).toBe("https://api.example.com/public/v1/calls/call-1");
   });
 
