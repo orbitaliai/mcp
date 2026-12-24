@@ -65,8 +65,8 @@ Create an API key in the Orbitali dashboard under **Settings → API keys**.
 | `assign_phone_number`      | Assign a claimed phone number to an agent (moves it if assigned to another agent).              |
 | `unassign_phone_number`    | Remove a phone number assignment from an agent; the number stays claimed.                       |
 | `create_outbound_call` | Place a Telnyx or Twilio call with `agentId`, `toNumber`, required `greeting`, and `fromNumberId` (required for multiple usable numbers). Requires `calls:write`. |
-| `list_calls`               | List recent call history, optionally filtered by agent.                                         |
-| `get_call`                 | Get one call with summary, transcript messages, tool invocations, and LLM usage.                |
+| `list_calls`               | List calls inside the plan history window, optionally filtered by agent.                                         |
+| `get_call`                 | Read a retained call within the plan window, including its transcript and usage.                |
 | `list_agent_logs`          | List agent runtime logs from the last 24 hours (severity, session, pagination filters).         |
 
 To assign connected MCP tools during creation or reuse, call `list_mcp_integrations` first and use
@@ -251,7 +251,7 @@ EU selection may return HTTP 503 with `RUNTIME_REGION_ROLLOUT_PENDING` until the
 
 ### Entry agents and specialists
 
-Both `list_agent_handoffs` and `configure_agent_handoffs` require the companion [platform handoff API deployment](https://github.com/orbitaliai/platform/pull/364). Agent-to-agent transfers require the Agency plan. Saved routes are retained but unavailable after a downgrade.
+Both `list_agent_handoffs` and `configure_agent_handoffs` require the companion [platform handoff API deployment](https://github.com/orbitaliai/platform/pull/364). Agent-to-agent transfers require Advanced or Enterprise. Saved routes are retained but unavailable after a downgrade.
 
 Use `list_agents` to identify active specialists, then `configure_agent_handoffs`
 to replace an entry agent's allowed destinations. Supply `agentId` and a `handoffs`
@@ -265,7 +265,7 @@ an HTTP tool with that name. Context is transient and is not stored in handoff h
 
 ## Organization workflow
 
-Workflow configuration requires the Agency plan and at least two agents. There is one workflow per organization: a nullable startingAgentId; connections are the existing agent handoffs.
+Workflow configuration requires Advanced or Enterprise and at least two agents. There is one workflow per organization: a nullable startingAgentId; connections are the existing agent handoffs.
 Use list_agents and get_or_create_agent to find or reuse/create agents. Agents start as drafts; use get_agent and patch_agent to activate intended participants only when authorized. Use list_agent_handoffs to inspect each source and configure_agent_handoffs to configure connections. configure_agent_handoffs replaces ALL destinations for that source; preserve wanted destinations and configure return routes explicitly. An empty array removes all destinations.
 Call get_workflow before save_workflow. Pass both startingAgentId (an active agent in this organization, or null to clear) and baseline (the startingAgentId just read, including null). A 409 AGENT_HANDOFF_SAVE_CONFLICT means another save won: read again and reconcile with the user; never silently retry with a new baseline or overwrite newer changes. Saving the starting agent does not change handoffs or phone assignments.
 

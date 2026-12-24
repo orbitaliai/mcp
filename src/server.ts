@@ -63,13 +63,13 @@ export function createServer(client: OrbitaliClient): McpServer {
   server.registerTool("get_workflow", {
     ...toolMetadata("get_workflow"),
     title: "Get workflow",
-    description: "Read the organization's startingAgentId (nullable). Requires Agency and at least two agents. Connections are the existing agent handoffs. Retain startingAgentId as baseline for save_workflow."
+    description: "Read the organization's startingAgentId (nullable). Requires Advanced or Enterprise and at least two agents. Connections are the existing agent handoffs. Retain startingAgentId as baseline for save_workflow."
   }, () => runTool(() => client.getWorkflow()));
 
   server.registerTool("save_workflow", {
     ...toolMetadata("save_workflow"),
     title: "Save workflow",
-    description: "Save the organization's starting agent. Requires Agency and at least two agents. startingAgentId must be an active agent in this organization, or null to clear. Both startingAgentId and baseline are required nullable UUIDs; baseline is the previously read startingAgentId. On conflict, read again and reconcile with the user; never automatically retry with a newer baseline. Configure connections with configure_agent_handoffs. Does not change phone assignments.",
+    description: "Save the organization's starting agent. Requires Advanced or Enterprise and at least two agents. startingAgentId must be an active agent in this organization, or null to clear. Both startingAgentId and baseline are required nullable UUIDs; baseline is the previously read startingAgentId. On conflict, read again and reconcile with the user; never automatically retry with a newer baseline. Configure connections with configure_agent_handoffs. Does not change phone assignments.",
     inputSchema: saveWorkflowRequestSchema
   }, input => runTool(() => client.saveWorkflow(input)));
 
@@ -83,7 +83,7 @@ export function createServer(client: OrbitaliClient): McpServer {
   server.registerTool("configure_agent_handoffs", {
     ...toolMetadata("configure_agent_handoffs"),
     title: "Configure agent handoffs",
-    description: "Replace allowed specialist destinations for an agent. Requires the Agency plan. Targets must be other active agents in the same organization and runtime region. Describe when each specialist should take over. Pass an empty array to remove all destinations. Only the entry agent needs a phone number; return routes must be configured explicitly.",
+    description: "Replace allowed specialist destinations for an agent. Requires Advanced or Enterprise. Targets must be other active agents in the same organization and runtime region. Describe when each specialist should take over. Pass an empty array to remove all destinations. Only the entry agent needs a phone number; return routes must be configured explicitly.",
     inputSchema: z.object({
       agentId: z.uuid(),
       handoffs: z.array(z.object({ targetAgentId: z.uuid().transform(id => id.toLowerCase()), description: z.string().trim().min(1).max(500).refine(value => !value.includes("\0"), "Description cannot contain NUL characters") }).strict()).max(20)
@@ -334,7 +334,7 @@ export function createServer(client: OrbitaliClient): McpServer {
     {
       ...toolMetadata("list_calls"),
       title: "List calls",
-      description: "List recent call history (status, duration, numbers, tool invocation count), optionally filtered by agent.",
+      description: "List calls within the plan history window, optionally filtered by agent. Durations use actual seconds. Monthly voice overage is rounded only after aggregation.",
       inputSchema: listCallsInputSchema
     },
     (input) => runTool(() => listCalls(client, input))
@@ -345,7 +345,7 @@ export function createServer(client: OrbitaliClient): McpServer {
     {
       ...toolMetadata("get_call"),
       title: "Get call detail",
-      description: "Get one call with its summary, full transcript messages, tool invocations, and LLM usage.",
+      description: "Get one call within the plan history window, including summary, transcript messages, tool invocations, and LLM usage. Older calls may return 404.",
       inputSchema: getCallInputSchema
     },
     ({ callId }) => runTool(() => getCall(client, callId))
