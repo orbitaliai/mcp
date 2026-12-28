@@ -221,7 +221,7 @@ export const agentPhoneNumberAssignmentSchema = z.object({
 export type AgentPhoneNumberAssignment = z.infer<typeof agentPhoneNumberAssignmentSchema>;
 
 export const agentServerFieldsSchema = z.object({
-  region: runtimeRegionSchema.nullable().optional().describe("Voice runtime override. eu, us-east, or us-west; null inherits the organization default. Omit on updates to preserve the current override."),
+  region: runtimeRegionSchema.nullable().optional().describe("Voice runtime override. EU workspaces use eu. US workspaces can choose us-east or us-west. Null restores the workspace default. Omit on updates to preserve the current override."),
   name: z.string().trim().min(1, "Name is required").max(120),
   language: z.string().trim().min(2).max(16),
   voiceName: z.string().trim().min(1).max(80),
